@@ -384,7 +384,7 @@ void PerformanceMonitor::renderText(const std::string& text, float x, float y, f
 }
 
 void PerformanceMonitor::renderControls(const glm::mat4& projection, int screenWidth, int screenHeight) {
-    // Controls text
+    // Controls text - ALL KEYBINDS
     std::string controlsText =
         "=== CONTROLS ===\n"
         "Mouse:\n"
@@ -397,11 +397,17 @@ void PerformanceMonitor::renderControls(const glm::mat4& projection, int screenW
         "  G        - Toggle gravity\n"
         "  C        - Toggle GPU mode\n"
         "  T        - Toggle multi-threading\n"
-        "  1/2/3    - Color modes\n"
+        "  1        - Color: Density\n"
+        "  2        - Color: Velocity\n"
+        "  3        - Color: Pressure\n"
+        "  0        - Color: Default\n"
         "  ↑/↓      - Adjust gravity\n"
         "  ←/→      - Adjust viscosity\n"
-        "  F1-F4    - Scenarios\n"
-        "  0        - Default color";
+        "  +/-      - Adjust surface tension\n"
+        "  F1       - Dam Break\n"
+        "  F2       - Water Drop\n"
+        "  F3       - Double Dam Break\n"
+        "  F4       - Fountain";
     
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

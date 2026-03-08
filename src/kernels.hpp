@@ -22,9 +22,17 @@ public:
     // Optimized version with pre-computed distance (avoids redundant sqrt)
     static glm::vec2 gradW_spiky(const glm::vec2& r_vec, float r, float h);
     
-    // Viscosity kernel Laplacian
+// Viscosity kernel Laplacian
     // ∇²W_viscosity(r, h) = 45/(π*h⁶) * (h - r) for r ≤ h
     static float laplacianW_viscosity(float r, float h);
+    
+    // Surface tension kernel
+    // W_surface(r, h) = 32/(π*h⁴) * (h - r)¹ for r ≤ h
+    static float W_surface(float r, float h);
+    
+    // Surface tension force (curvature-based)
+    // F_surface = -σκ∇ρ
+    static glm::vec2 surfaceTensionForce(const glm::vec2& r_vec, float r, float h, float rho, float sigma);
 };
 
 } // namespace sph

@@ -18,6 +18,7 @@ struct SPHParameters {
     float B = 50.0f;              // Pressure stiffness
     float gamma = 7.0f;           // Pressure exponent
     float mu = 0.1f;              // Viscosity coefficient
+    float sigma = 0.0f;            // Surface tension coefficient
     
     // Simulation parameters
     float dt = 0.016f;            // Time step
@@ -61,6 +62,12 @@ public:
     void computePressureForces(Particles& particles, const SpatialHash& grid);
     void computeViscosityForces(Particles& particles, const SpatialHash& grid);
     void applyGravity(Particles& particles);
+    
+    // Phase 15: Surface tension
+    void computeSurfaceTensionForces(Particles& particles, const SpatialHash& grid, float sigma);
+    
+    // Phase 15: Density relaxation for better incompressibility
+    void applyDensityRelaxation(Particles& particles, const SpatialHash& grid, float targetDensity, float relaxationFactor = 0.1f);
 
     // Phase 9: Adaptive time stepping
     float computeAdaptiveTimestep(const Particles& particles, float h);

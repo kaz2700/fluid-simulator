@@ -273,3 +273,101 @@ void Physics::resetSimulationIfUnstable(Particles& particles, int cols, int rows
         particles.spawnGrid(cols, rows, spacing, startX, startY);
     }
 }
+
+// Phase 15: Surface tension force calculation
+void Physics::computeSurfaceTensionForces(Particles& particles, const SpatialHash& grid, float sigma) {
+    // Early exit if surface tension is disabled
+    if (sigma <= 0.0f) return;
+    
+    size_t n = particles.size();
+    const float h = sph::Kernels::DEFAULT_H;
+    const float h2 = h * h;
+    
+    // Pre-compute kernel coefficient
+    const float coeff = 32.0f / (M_PI * std::pow(h, 4));
+    
+    // Use stack buffer for neighbors (no heap allocation)
+    size_t neighborBuffer[256];
+    
+    for (size_t i = 0; i < n; ++i) {
+        glm::vec2 f_surface(0.0f);
+        
+        // Get neighbors using fast stack-based method
+        size_t neighborCount = grid.getNeighborsFast(i, particles.positions, neighborBuffer, 256);
+        
+        // Compute surface tension forces from neighbors
+        const glm::vec2& pi = particles.positions[i];
+        
+        for (size_t k = 0; k < neighborCount; ++k) {
+            size_t j = neighborBuffer[k];
+            if (i == j) continue;
+            
+            const glm::vec2& pj = particles.positions[j];
+            float dx = pi.x - pj.x;
+            float dy = pi.y - pj.y;
+            float r2 = dx * dx + dy * dy;
+            
+            // Use squared distance check first (avoids sqrt when unnecessary)
+            if (r2 < h2 && r2 > 1e-8f) {
+                float r = sqrt(r2);
+                
+                // Inline surface tension kernel: W = coeff * (h - r)
+                float W = coeff * (h - r);
+                
+                // Direction towards neighbor (cohesion pulls particles together)
+                float dirX = -dx / r;
+                float dirY = -dy / r;
+                
+                f_surface.x += sigma * W * dirX;
+                f_surface.y += sigma * W * dirY;
+            }
+        }
+        
+        particles.accelerations[i] += f_surface / particles.densities[i];
+    }
+}
+
+// Phase 15: Density relaxation for better volume conservation
+void Physics::applyDensityRelaxation(Particles& particles, const SpatialHash& grid, float targetDensity, float relaxationFactor) {
+    size_t n = particles.size();
+    const float h = sph::Kernels::DEFAULT_H;
+    const float h2 = h * h;
+    
+    // Use stack buffer for neighbors (no heap allocation)
+    size_t neighborBuffer[256];
+    
+    for (size_t i = 0; i < n; ++i) {
+        // Get neighbors
+        size_t neighborCount = grid.getNeighborsFast(i, particles.positions, neighborBuffer, 256);
+        
+        const glm::vec2& pi = particles.positions[i];
+        float densityError = particles.densities[i] - targetDensity;
+        
+        // Only relax if density is too high (compression)
+        if (densityError > 0.0f) {
+            glm::vec2 relaxationForce(0.0f);
+            
+            for (size_t k = 0; k < neighborCount; ++k) {
+                size_t j = neighborBuffer[k];
+                if (i == j) continue;
+                
+                const glm::vec2& pj = particles.positions[j];
+                float dx = pi.x - pj.x;
+                float dy = pi.y - pj.y;
+                float r2 = dx * dx + dy * dy;
+                
+                if (r2 < h2 && r2 > 1e-8f) {
+                    float r = sqrt(r2);
+                    glm::vec2 r_vec(dx, dy);
+                    glm::vec2 dir = r_vec / r;  // Normalized direction
+                    
+                    // Push particles apart based on density error
+                    float pushStrength = relaxationFactor * densityError * (h - r) / h;
+                    relaxationForce += dir * pushStrength;
+                }
+            }
+            
+            particles.accelerations[i] += relaxationForce;
+        }
+    }
+}

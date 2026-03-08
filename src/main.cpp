@@ -441,8 +441,9 @@ int main() {
     sphParams.maxDt = 0.01f;          // Maximum time step (10ms)
     sphParams.CFL = 0.4f;             // Courant-Friedrichs-Lewy number
     sphParams.gravity = -9.81f;       // Gravity
-    sphParams.damping = 0.8f;         // Boundary damping
+sphParams.damping = 0.8f;  // Boundary damping
     sphParams.adaptiveTimestep = true; // Enable adaptive timestep
+    sphParams.sigma = 0.1f;  // Surface tension coefficient (N/m)
     
     sph::SPHParams sphSolverParams(sphParams.h, sphParams.m, sphParams.rho0, sphParams.B, sphParams.mu);
     sph::SPHSolver sphSolver(sphSolverParams);
@@ -637,6 +638,9 @@ int main() {
                 parallelPhysics.computeViscosityForcesParallel(particles, spatialHash, sphParams.h, sphParams.m, sphParams.mu);
                 t6 = std::chrono::high_resolution_clock::now();
 
+                // Phase 15: Surface tension forces (sequential for now, can be parallelized later)
+                physics.computeSurfaceTensionForces(particles, spatialHash, sphParams.sigma);
+
                 if (interaction.gravityEnabled) {
                     parallelPhysics.applyGravityParallel(particles, sphParams.gravity);
                 }
@@ -676,6 +680,9 @@ int main() {
 
                 physics.computeViscosityForces(particles, spatialHash);
                 t6 = std::chrono::high_resolution_clock::now();
+
+                // Phase 15: Surface tension forces
+                physics.computeSurfaceTensionForces(particles, spatialHash, sphParams.sigma);
 
                 if (interaction.gravityEnabled) {
                     physics.applyGravity(particles);
@@ -891,6 +898,18 @@ int main() {
                 interaction.gpuModeEnabled = !interaction.gpuModeEnabled;
                 perfMonitor.setGPUMode(interaction.gpuModeEnabled, gpuAvailable);
                 std::cout << "[INFO] GPU mode " << (interaction.gpuModeEnabled ? "enabled" : "disabled") << std::endl;
+                lastKeyTime = currentTime;
+            }
+            
+            // Phase 15: Adjust surface tension with +/- keys
+            if (glfwGetKey(window, GLFW_KEY_EQUAL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_KP_ADD) == GLFW_PRESS) {
+                sphParams.sigma += 0.05f;
+                perfMonitor.setSPHParameters(sphParams);
+                lastKeyTime = currentTime;
+            }
+            if (glfwGetKey(window, GLFW_KEY_MINUS) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_KP_SUBTRACT) == GLFW_PRESS) {
+                sphParams.sigma = std::max(0.0f, sphParams.sigma - 0.05f);
+                perfMonitor.setSPHParameters(sphParams);
                 lastKeyTime = currentTime;
             }
         }

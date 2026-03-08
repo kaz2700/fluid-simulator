@@ -47,4 +47,27 @@ float Kernels::laplacianW_viscosity(float r, float h) {
     return coeff * (h - r);
 }
 
+float Kernels::W_surface(float r, float h) {
+    if (r > h) return 0.0f;
+    
+    // 32/(π*h⁴) * (h - r)
+    float coeff = 32.0f / (M_PI * std::pow(h, 4));
+    
+    return coeff * (h - r);
+}
+
+glm::vec2 Kernels::surfaceTensionForce(const glm::vec2& r_vec, float r, float h, float rho, float sigma) {
+    if (r > h || r < 1e-6f) {
+        return glm::vec2(0.0f, 0.0f);
+    }
+    
+    // Surface tension using simplified cohesion model
+    // F = -sigma * W_surface(r, h) * direction
+    float W = W_surface(r, h);
+    glm::vec2 dir = -r_vec / r;  // Direction towards neighbor (cohesion)
+    
+    // Cohesion force pulls particles together
+    return sigma * W * dir;
+}
+
 } // namespace sph
